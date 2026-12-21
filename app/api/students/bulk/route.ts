@@ -95,8 +95,9 @@ async function handleImport(body: any) {
 
     try {
       await prisma.$transaction(async (tx) => {
-        // Email reale (se libera) oppure sintetica per il profilo senza login
-        let userEmail = row.email ?? '';
+        // Email reale (se libera) oppure sintetica per il profilo senza login.
+        // BUGFIX: normalizzata in minuscolo come il login (lib/auth.ts).
+        let userEmail = (row.email ?? '').trim().toLowerCase();
         if (userEmail) {
           const existingUser = await tx.user.findUnique({
             where: { email: userEmail },

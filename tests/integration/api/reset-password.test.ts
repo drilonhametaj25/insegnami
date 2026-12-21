@@ -53,9 +53,11 @@ describe('/api/auth/reset-password', () => {
       status: 'INACTIVE',
     })
 
-    const response = await POST(
+    // POST ritorna NextResponse | undefined solo per il ramo rate-limit
+    // (mockato qui a success:true, quindi sempre definito in questo test).
+    const response = (await POST(
       createRequest({ token: 'valid-token', email: 'mario@scuola.it', password: VALID_PASSWORD })
-    )
+    ))!
 
     expect(response.status).toBe(200)
     expect(prisma.user.update).toHaveBeenCalledWith(

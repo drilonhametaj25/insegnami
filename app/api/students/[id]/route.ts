@@ -224,35 +224,40 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       firstName,
       lastName,
       dateOfBirth,
-      email,
+      email: emailRaw,
       phone,
       address,
       emergencyContact,
       medicalNotes,
       specialNeeds,
       status = 'ACTIVE',
-      
+
       // Account management
       createStudentAccount = false,
       studentPassword,
-      
+
       // Parent management
       hasParent = false,
       parentType, // 'new', 'existing', 'search'
-      
+
       // New parent data
       parentFirstName,
       parentLastName,
-      parentEmail,
+      parentEmail: parentEmailRaw,
       parentPhone,
       parentPassword,
-      
+
       // Existing parent
       existingParentId,
 
       // Tutori (sync tabella ponte): [{ userId, relationship?, isPrimary? }]
       guardians,
     } = data;
+    // BUGFIX: come il login (lib/auth.ts), normalizza in minuscolo —
+    // altrimenti l'account con un'email digitata con maiuscole non riesce
+    // più a fare login (Postgres è case-sensitive).
+    const email = typeof emailRaw === 'string' ? emailRaw.trim().toLowerCase() : emailRaw;
+    const parentEmail = typeof parentEmailRaw === 'string' ? parentEmailRaw.trim().toLowerCase() : parentEmailRaw;
 
     const hasGuardiansPayload = Array.isArray(guardians);
 

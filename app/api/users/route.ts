@@ -156,15 +156,18 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { 
-      email, 
-      password, 
-      firstName, 
-      lastName, 
-      phone, 
-      role, 
-      tenantId 
+    const {
+      password,
+      firstName,
+      lastName,
+      phone,
+      role,
+      tenantId
     } = body;
+    // BUGFIX: come il login (lib/auth.ts), normalizza in minuscolo — altrimenti
+    // l'utente creato dall'admin con un'email digitata con maiuscole non
+    // riesce più a fare login (Postgres è case-sensitive).
+    const email = typeof body.email === 'string' ? body.email.toLowerCase().trim() : body.email;
 
     // Validate required fields
     if (!email || !password || !firstName || !lastName || !role) {

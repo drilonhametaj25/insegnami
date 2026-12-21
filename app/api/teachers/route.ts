@@ -176,10 +176,9 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { 
-      firstName, 
-      lastName, 
-      email,
+    const {
+      firstName,
+      lastName,
       phone,
       address,
       qualifications,
@@ -191,6 +190,10 @@ export async function POST(request: NextRequest) {
       createAccount,
       password,
     } = body;
+    // BUGFIX: come il login (lib/auth.ts), normalizza in minuscolo chi
+    // crea l'account — altrimenti il docente invitato con un'email digitata
+    // con maiuscole non riesce più a fare login (Postgres è case-sensitive).
+    const email = typeof body.email === 'string' ? body.email.toLowerCase().trim() : body.email;
 
     // Validate required fields
     if (!firstName || !lastName || !email) {

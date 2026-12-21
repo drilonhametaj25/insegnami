@@ -247,13 +247,17 @@ export async function POST(request: NextRequest) {
       // New parent data
       parentFirstName,
       parentLastName,
-      parentEmail,
+      parentEmail: parentEmailRaw,
       parentPhone,
       parentPassword,
-      
+
       // Existing parent
       existingParentId,
     } = data;
+    // BUGFIX: stessa normalizzazione dello studente qui sopra e del login
+    // (lib/auth.ts) — altrimenti il genitore con un'email digitata con
+    // maiuscole non riesce più a fare login.
+    const parentEmail = typeof parentEmailRaw === 'string' ? parentEmailRaw.trim().toLowerCase() : parentEmailRaw;
 
     let studentUser = null;
     let parentUser = null;
@@ -274,7 +278,10 @@ export async function POST(request: NextRequest) {
       }
 
       // Email: usa quella fornita (deve essere univoca) oppure sintetica.
-      let userEmail = (email && String(email).trim()) || '';
+      // BUGFIX: normalizzata in minuscolo come il login (lib/auth.ts) —
+      // altrimenti lo studente con un'email digitata con maiuscole non
+      // riesce più a fare login (Postgres è case-sensitive).
+      let userEmail = (email && String(email).trim().toLowerCase()) || '';
       if (userEmail) {
         const existingUser = await prisma.user.findUnique({ where: { email: userEmail } });
         if (existingUser) {
