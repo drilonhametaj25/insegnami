@@ -39,7 +39,7 @@ export async function sendLowHoursEmail(pkg: LowHoursPkg): Promise<void> {
       </div>
       <p>Ti consigliamo di contattare la segreteria per rinnovare il tuo pacchetto ore e continuare le lezioni senza interruzioni.</p>
       <p style="margin-top: 30px;">
-        <a href="${process.env.NEXT_PUBLIC_APP_URL}/dashboard"
+        <a href="${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/dashboard"
            style="background-color: #3b82f6; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">
           Visualizza Dashboard
         </a>

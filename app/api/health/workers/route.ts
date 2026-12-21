@@ -20,7 +20,9 @@ export async function GET() {
     throw e;
   }
 
-  const [queues, lastRuns, failedRuns, heartbeatRaw] = await Promise.all([
+  const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+  const [queues, lastRuns, failedRuns, heartbeatRaw, emailFailed24h, emailSent24h, recentEmailFailures] = await Promise.all([
     getAllQueueHealth(),
     prisma.automationRun.findMany({
       orderBy: { startedAt: 'desc' },
@@ -34,7 +36,25 @@ export async function GET() {
       select: { id: true, jobName: true, startedAt: true, error: true },
     }),
     redis.get(HEARTBEAT_KEY),
+    // 298 email fallite in produzione sono rimaste invisibili per mesi
+    // perché nessun endpoint le aggregava: ora bastano questi due numeri
+    // per accorgersi subito se il canale email è di nuovo rotto.
+    prisma.emailLog.count({ where: { status: 'FAILED', createdAt: { gte: since24h } } }),
+    prisma.emailLog.count({ where: { status: 'SENT', createdAt: { gte: since24h } } }),
+    prisma.emailLog.findMany({
+      where: { status: 'FAILED', createdAt: { gte: since24h } },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+      select: { id: true, to: true, subject: true, sourceType: true, error: true, createdAt: true },
+    }),
   ]);
+
+  const emailHealth = {
+    sent24h: emailSent24h,
+    failed24h: emailFailed24h,
+    healthy: emailFailed24h === 0 || emailSent24h > 0,
+    recentFailures: recentEmailFailures,
+  };
 
   // Freschezza dell'heartbeat del container worker: la chiave ha TTL, quindi
   // un worker morto da più di HEARTBEAT_TTL_SECONDS risulta lastBeat: null.
@@ -52,6 +72,7 @@ export async function GET() {
   return NextResponse.json({
     queues,
     workerHeartbeat,
+    email: emailHealth,
     recentRuns: lastRuns,
     recentFailures: failedRuns,
     timestamp: new Date().toISOString(),

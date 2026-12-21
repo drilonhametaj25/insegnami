@@ -41,9 +41,6 @@ yarn-error.log*
 # OS
 Thumbs.db
 
-# Docker
-.dockerignore
-
 # Backup files
 backups/
 *.sql.gz

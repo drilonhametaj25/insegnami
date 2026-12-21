@@ -1792,8 +1792,8 @@
             "alt": "Communication center with messages, templates and groups"
           },
           {
-            "title": "Electronic invoicing",
-            "description": "Ready for SDI with XML export of invoices: revenue and turnover linked to payments, with no double entry in another system.",
+            "title": "Electronic invoicing (coming soon)",
+            "description": "Real transmission to Italy's SDI is in the works: you can already generate invoices and XML exports linked to payments, with no double entry in another system.",
             "alt": "Dashboard with revenue and school financial statistics"
           },
           {
@@ -1870,7 +1870,7 @@
           },
           {
             "question": "Do you handle electronic invoicing?",
-            "answer": "The platform is ready for electronic invoicing towards the Italian SDI with XML export of invoices, available from the Professional plan."
+            "answer": "It's in the works: you can already generate invoices and XML exports linked to payments, while direct transmission to Italy's SDI is coming soon to every plan that includes invoicing."
           },
           {
             "question": "Can I see a demo before signing up?",
@@ -1878,7 +1878,7 @@
           },
           {
             "question": "What's the difference between the plans?",
-            "answer": "All core features (register, attendance, grades, payments, communications and family portal) are included in every plan. Plans differ in student, teacher and class limits and in advanced features such as electronic invoicing, accounting, analytics and automations."
+            "answer": "All core features (register, attendance, grades, payments, communications and family portal) are included in every plan. Plans differ in student, teacher and class limits and in advanced features such as accounting, analytics and automations."
           }
         ]
       },

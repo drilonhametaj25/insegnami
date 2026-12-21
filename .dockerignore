@@ -1,0 +1,67 @@
+# Dependencies
+node_modules
+npm-debug.log
+
+# Build outputs
+.next
+out
+dist
+build
+
+# Development
+.env
+.env.local
+.env.development
+.env.development.local
+.env.test
+.env.test.local
+
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# Docker
+docker-compose*.yml
+Dockerfile*
+.docker
+.dockerignore
+
+# Documentation
+*.md
+docs
+
+# Tests
+__tests__
+*.test.*
+*.spec.*
+coverage
+.nyc_output
+playwright-report
+
+# Misc
+.DS_Store
+Thumbs.db
+*.log
+tmp
+temp
+backups
+
+# Upload locali di sviluppo: in produzione la cartella vive sul volume
+# Docker uploads_data, non nell'immagine (vedi docker-compose.prod.yml)
+public/uploads
+
+# CI/CD
+.github
+.gitlab-ci.yml
+.travis.yml
+
+# Other
+.claude
+.husky
+scripts/*.ps1

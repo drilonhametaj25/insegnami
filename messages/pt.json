@@ -1792,8 +1792,8 @@
             "alt": "Central de comunicações com mensagens, modelos e grupos"
           },
           {
-            "title": "Faturação eletrônica",
-            "description": "Pronto para o SDI com exportação XML das faturas: recebimentos e faturamento ligados aos pagamentos, sem lançamentos duplicados em outro sistema.",
+            "title": "Faturação eletrônica (em breve)",
+            "description": "A transmissão real ao SDI italiano está em desenvolvimento: já é possível gerar faturas e exportações XML ligadas aos pagamentos, sem lançamentos duplicados em outro sistema.",
             "alt": "Painel com faturamento e estatísticas financeiras da escola"
           },
           {
@@ -1870,7 +1870,7 @@
           },
           {
             "question": "Vocês cuidam da faturação eletrônica?",
-            "answer": "A plataforma está preparada para a faturação eletrônica para o SDI italiano com exportação XML das faturas, disponível a partir do plano Professional."
+            "answer": "Está em desenvolvimento: já é possível gerar faturas e exportações XML ligadas aos pagamentos, enquanto a transmissão direta ao SDI italiano chegará em breve a todos os planos que incluem faturação."
           },
           {
             "question": "Posso ver uma demo antes de me cadastrar?",
@@ -1878,7 +1878,7 @@
           },
           {
             "question": "Qual é a diferença entre os planos?",
-            "answer": "Todas as funções básicas (registro, presenças, notas, pagamentos, comunicações e portal das famílias) estão incluídas em todos os planos. Os planos diferem nos limites de alunos, professores e turmas e nas funções avançadas como faturação eletrônica, contabilidade, analytics e automações."
+            "answer": "Todas as funções básicas (registro, presenças, notas, pagamentos, comunicações e portal das famílias) estão incluídas em todos os planos. Os planos diferem nos limites de alunos, professores e turmas e nas funções avançadas como contabilidade, analytics e automações."
           }
         ]
       },

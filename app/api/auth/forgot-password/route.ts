@@ -87,6 +87,7 @@ export async function POST(request: NextRequest) {
             </p>
           </div>
         `,
+        meta: { sourceType: 'auth' },
       });
     } catch (emailError) {
       console.error('Failed to send password reset email:', emailError);

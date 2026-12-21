@@ -5,6 +5,7 @@ jest.mock('@/lib/stripe', () => ({
   constructWebhookEvent: jest.fn(),
   retrieveSubscription: jest.fn(),
   PLATFORM_METADATA: { platform: 'InsegnaMi' },
+  stripe: { charges: { retrieve: jest.fn() } },
 }))
 
 // Mock Redis
@@ -68,7 +69,7 @@ jest.mock('@/lib/api-middleware', () => ({
   sanitizeError: (err: any) => err?.message || 'Unknown error',
 }))
 
-const { constructWebhookEvent, retrieveSubscription } = require('@/lib/stripe')
+const { constructWebhookEvent, retrieveSubscription, stripe } = require('@/lib/stripe')
 const { redis } = require('@/lib/redis')
 const { prisma } = require('@/lib/db')
 const { notifyTenantAdmins } = require('@/lib/notifications/billing-notifications')
@@ -1023,6 +1024,75 @@ describe('/api/webhooks/stripe', () => {
       expect(response.status).toBe(200)
       expect(prisma.payment.update).not.toHaveBeenCalled()
       expect(reversePaymentMovement).not.toHaveBeenCalled()
+    })
+  })
+
+  // ========================================
+  // charge.dispute.created → nota sul payment + notifica admin (nessuna
+  // modifica a stato/contabilità: l'esito del chargeback non è noto qui)
+  // ========================================
+  describe('charge.dispute.created', () => {
+    it('nota il payment collegato e notifica gli admin del tenant', async () => {
+      constructWebhookEvent.mockReturnValue({
+        id: 'evt_dispute',
+        type: 'charge.dispute.created',
+        data: {
+          object: {
+            id: 'dp_123',
+            charge: 'ch_789',
+            amount: 2900,
+            currency: 'eur',
+            reason: 'fraudulent',
+            metadata: {},
+          },
+        },
+      })
+      stripe.charges.retrieve.mockResolvedValue({
+        metadata: { paymentId: 'payment-1' },
+      })
+      // classifyEvent deve risolvere 'ours' prima che il case scatti:
+      // verifica che il paymentId risultante dalla charge esista a DB.
+      prisma.payment.findUnique.mockResolvedValue({ id: 'payment-1' })
+      prisma.payment.update.mockResolvedValue({ tenantId: 'tenant-1' })
+
+      const response = await POST(createRequest('{}'))
+
+      expect(response.status).toBe(200)
+      expect(stripe.charges.retrieve).toHaveBeenCalledWith('ch_789')
+      expect(prisma.payment.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'payment-1' },
+          data: expect.objectContaining({ notes: expect.stringContaining('chargeback') }),
+        })
+      )
+      expect(notifyTenantAdmins).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ title: expect.stringContaining('Contestazione'), priority: 'URGENT' })
+      )
+    })
+
+    it('charge non nostra (nessun paymentId risolvibile) → ack 200 senza mutazioni', async () => {
+      constructWebhookEvent.mockReturnValue({
+        id: 'evt_dispute_foreign',
+        type: 'charge.dispute.created',
+        data: {
+          object: {
+            id: 'dp_456',
+            charge: 'ch_999',
+            amount: 500,
+            currency: 'eur',
+            reason: 'duplicate',
+            metadata: {},
+          },
+        },
+      })
+      stripe.charges.retrieve.mockResolvedValue({ metadata: {} })
+
+      const response = await POST(createRequest('{}'))
+
+      expect(response.status).toBe(200)
+      expect(prisma.payment.update).not.toHaveBeenCalled()
+      expect(notifyTenantAdmins).not.toHaveBeenCalled()
     })
   })
 })

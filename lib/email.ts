@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer';
 import { SMTP_CONFIG, EMAIL_FROM } from '@/lib/config';
-import { EmailNotificationService } from '@/lib/email-queue';
+import { EmailNotificationService, EmailJobMeta } from '@/lib/email-queue';
 import { logger } from '@/lib/logger';
 
 // Transporter SMTP lazy: creato alla PRIMA sendEmail che ne ha bisogno,
@@ -10,7 +10,10 @@ let transporterInitAttempted = false;
 
 function getTransporter(): nodemailer.Transporter | null {
   if (transporter) return transporter;
-  if (transporterInitAttempted) return null; // config assente: inutile riprovare
+  // Non "congeliamo" un esito negativo: se SMTP_HOST non c'era al primo
+  // tentativo (es. env non ancora propagata) riproviamo alla chiamata
+  // successiva invece di restare muti per tutta la vita del processo.
+  if (transporterInitAttempted && !SMTP_CONFIG.host) return null;
   transporterInitAttempted = true;
 
   try {
@@ -23,10 +26,11 @@ function getTransporter(): nodemailer.Transporter | null {
     transporter = nodemailer.createTransport({
       host: SMTP_CONFIG.host,
       port: SMTP_CONFIG.port,
-      secure: SMTP_CONFIG.port === 465, // true per SSL (porta 465 Aruba)
+      secure: SMTP_CONFIG.port === 465, // SSL diretto solo sulla 465
+      requireTLS: SMTP_CONFIG.port !== 465, // sulla 587 richiede STARTTLS, mai testo in chiaro
       auth: SMTP_CONFIG.auth.user ? SMTP_CONFIG.auth : undefined,
       tls: {
-        rejectUnauthorized: false,
+        rejectUnauthorized: true,
       },
     });
 
@@ -58,6 +62,10 @@ export interface EmailOptions {
     contentType?: string;
     path?: string;
   }>;
+  // Tracciamento EmailLog (tenant/sorgente). Senza questo, le email di auth
+  // finiscono nel registro con tenantId/sourceType nulli e sono visibili
+  // solo al SUPERADMIN invece che anche all'ADMIN del tenant coinvolto.
+  meta?: EmailJobMeta;
 }
 
 export class EmailService {
@@ -84,6 +92,7 @@ export class EmailService {
             content: a.content,
             contentType: a.contentType,
           })),
+          meta: options.meta,
         });
         return {
           success: true,

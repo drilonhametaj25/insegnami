@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
-import { constructWebhookEvent, retrieveSubscription, PLATFORM_METADATA } from '@/lib/stripe';
+import { constructWebhookEvent, retrieveSubscription, PLATFORM_METADATA, stripe } from '@/lib/stripe';
 import Stripe from 'stripe';
 import { SubscriptionStatus } from '@prisma/client';
 import { redis } from '@/lib/redis';
@@ -101,6 +101,27 @@ async function classifyEvent(event: Stripe.Event): Promise<'ours' | 'foreign'> {
       (await prisma.tenant.findUnique({ where: { stripeCustomerId: customerId }, select: { id: true } }))
     ) {
       return 'ours';
+    }
+    return 'foreign';
+  }
+
+  if (event.type.startsWith('charge.dispute.')) {
+    // Per charge.dispute.* l'oggetto evento è la Dispute, non la Charge:
+    // metadata.paymentId vive sulla charge sottostante, va recuperata —
+    // altrimenti questo branch risulterebbe sempre 'foreign' e l'evento
+    // verrebbe scartato prima di arrivare al case charge.dispute.created.
+    const disputedChargeId = typeof obj?.charge === 'string' ? obj.charge : obj?.charge?.id;
+    if (disputedChargeId) {
+      try {
+        const relatedCharge = await stripe.charges.retrieve(disputedChargeId);
+        if (relatedCharge.metadata?.platform === PLATFORM_METADATA.platform) return 'ours';
+        const paymentId = relatedCharge.metadata?.paymentId;
+        if (paymentId && (await prisma.payment.findUnique({ where: { id: paymentId }, select: { id: true } }))) {
+          return 'ours';
+        }
+      } catch {
+        // Charge irraggiungibile: non blocchiamo il webhook, trattiamo come foreign.
+      }
     }
     return 'foreign';
   }
@@ -408,6 +429,50 @@ export async function POST(request: NextRequest) {
           console.log(`Payment ${refundedPaymentId} marked as CANCELLED due to refund`);
         } else {
           console.log(`Refund processed (no paymentId in metadata): ${charge.id}`);
+        }
+        break;
+      }
+
+      // Chargeback: il titolare della carta contesta l'addebito con la banca.
+      // Prima non era gestito (cadeva nel default "Unhandled event type"),
+      // quindi non c'era alcuna visibilità su una contestazione in corso.
+      // Non tocchiamo stato/contabilità del Payment qui: l'esito (vinta/persa)
+      // arriva con dispute.closed, che Stripe non invia a questo endpoint
+      // finché non viene selezionato in dashboard — per ora solo visibilità.
+      case 'charge.dispute.created': {
+        const dispute = event.data.object as Stripe.Dispute;
+        const disputedChargeId = typeof dispute.charge === 'string' ? dispute.charge : dispute.charge?.id;
+
+        console.error(
+          `⚠️ Chargeback aperto: dispute ${dispute.id}, charge ${disputedChargeId}, ` +
+          `importo ${(dispute.amount / 100).toFixed(2)} ${dispute.currency?.toUpperCase()}, motivo ${dispute.reason}`
+        );
+
+        if (disputedChargeId) {
+          try {
+            const disputedCharge = await stripe.charges.retrieve(disputedChargeId);
+            const disputedPaymentId = disputedCharge.metadata?.paymentId;
+            if (disputedPaymentId) {
+              const disputedPayment = await prisma.payment.update({
+                where: { id: disputedPaymentId },
+                data: {
+                  notes: `⚠️ Contestazione (chargeback) aperta dal titolare della carta il ${new Date().toLocaleDateString('it-IT')}. Dispute ID: ${dispute.id}. Motivo: ${dispute.reason}.`,
+                },
+                select: { tenantId: true },
+              });
+              await safeNotifyTenantAdmins(disputedPayment.tenantId, {
+                title: 'Contestazione pagamento (chargeback)',
+                content: `Il titolare della carta ha contestato un pagamento con la propria banca (motivo: ${dispute.reason}). Stripe gestisce la risposta entro i termini indicati in dashboard.`,
+                type: 'PAYMENT',
+                priority: 'URGENT',
+                actionUrl: '/dashboard/payments',
+                sourceType: 'dispute',
+                sourceId: dispute.id,
+              });
+            }
+          } catch (chargeLookupError) {
+            console.error('Impossibile recuperare la charge contestata:', sanitizeError(chargeLookupError));
+          }
         }
         break;
       }

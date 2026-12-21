@@ -1792,8 +1792,8 @@
             "alt": "Centre de communications avec messages, modèles et groupes"
           },
           {
-            "title": "Facturation électronique",
-            "description": "Prêt pour le SDI avec export XML des factures : encaissements et chiffre d'affaires liés aux paiements, sans double saisie dans un autre logiciel.",
+            "title": "Facturation électronique (bientôt disponible)",
+            "description": "La transmission réelle au SDI italien est en préparation : vous pouvez déjà générer des factures et des exports XML liés aux paiements, sans double saisie dans un autre logiciel.",
             "alt": "Tableau de bord avec chiffre d'affaires et statistiques financières de l'école"
           },
           {
@@ -1870,7 +1870,7 @@
           },
           {
             "question": "Gérez-vous la facturation électronique ?",
-            "answer": "La plateforme est prête pour la facturation électronique vers le SDI italien avec export XML des factures, disponible à partir du forfait Professional."
+            "answer": "C'est en préparation : vous pouvez déjà générer des factures et des exports XML liés aux paiements, tandis que la transmission directe au SDI italien arrivera bientôt sur tous les forfaits incluant la facturation."
           },
           {
             "question": "Puis-je voir une démo avant de m'inscrire ?",
@@ -1878,7 +1878,7 @@
           },
           {
             "question": "Quelle est la différence entre les forfaits ?",
-            "answer": "Toutes les fonctions de base (registre, présences, notes, paiements, communications et portail familles) sont incluses dans chaque forfait. Les forfaits diffèrent par les limites d'élèves, d'enseignants et de classes et par les fonctions avancées comme la facturation électronique, la comptabilité, les analytics et les automatisations."
+            "answer": "Toutes les fonctions de base (registre, présences, notes, paiements, communications et portail familles) sont incluses dans chaque forfait. Les forfaits diffèrent par les limites d'élèves, d'enseignants et de classes et par les fonctions avancées comme la comptabilité, les analytics et les automatisations."
           }
         ]
       },

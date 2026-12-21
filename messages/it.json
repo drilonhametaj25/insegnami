@@ -1792,8 +1792,8 @@
             "alt": "Centro comunicazioni con messaggi, template e gruppi"
           },
           {
-            "title": "Fatturazione elettronica",
-            "description": "Predisposto per lo SDI con export XML delle fatture: incassi e fatturato collegati ai pagamenti, senza doppi inserimenti in un altro gestionale.",
+            "title": "Fatturazione elettronica (in arrivo)",
+            "description": "In lavorazione l'invio reale allo SDI: oggi puoi comunque generare fatture ed export XML collegati ai pagamenti, senza doppi inserimenti in un altro gestionale.",
             "alt": "Dashboard con fatturato e statistiche economiche della scuola"
           },
           {
@@ -1870,7 +1870,7 @@
           },
           {
             "question": "Gestite la fatturazione elettronica?",
-            "answer": "La piattaforma è predisposta per la fatturazione elettronica verso lo SDI con export XML delle fatture, disponibile dal piano Professional."
+            "answer": "È in lavorazione: oggi puoi già generare fatture ed export XML collegati ai pagamenti, mentre l'invio diretto allo SDI arriverà a breve su tutti i piani che includono le fatture."
           },
           {
             "question": "Posso vedere una demo prima di registrarmi?",
@@ -1878,7 +1878,7 @@
           },
           {
             "question": "Che differenza c'è tra i piani?",
-            "answer": "Tutte le funzioni base (registro, presenze, voti, pagamenti, comunicazioni e portale famiglie) sono incluse in ogni piano. I piani differiscono per i limiti di studenti, docenti e classi e per le funzioni avanzate come fatturazione elettronica, contabilità, analytics e automazioni."
+            "answer": "Tutte le funzioni base (registro, presenze, voti, pagamenti, comunicazioni e portale famiglie) sono incluse in ogni piano. I piani differiscono per i limiti di studenti, docenti e classi e per le funzioni avanzate come contabilità, analytics e automazioni."
           }
         ]
       },

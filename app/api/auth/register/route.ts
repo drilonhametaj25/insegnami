@@ -265,6 +265,7 @@ export async function POST(request: NextRequest) {
           </p>
         </div>
       `,
+      meta: { tenantId: tenant.id, sourceType: 'auth' },
     });
 
     // Se l'email non parte, rollback e ritorna errore

@@ -210,7 +210,11 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEXTAUTH_SECRET: ${{ secrets.NEXTAUTH_SECRET }}
           NEXTAUTH_URL: ${{ secrets.NEXTAUTH_URL }}
+          # Mancava: senza APP_URL il server ricadeva su http://localhost:3000
+          # per i redirect post-pagamento di Stripe (checkout/portal).
+          APP_URL: ${{ secrets.APP_URL }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
@@ -229,7 +233,9 @@ jobs:
             printf "DATABASE_URL='%s'\n" "$DATABASE_URL"
             printf "NEXTAUTH_SECRET='%s'\n" "$NEXTAUTH_SECRET"
             printf "NEXTAUTH_URL='%s'\n" "$NEXTAUTH_URL"
+            printf "APP_URL='%s'\n" "$APP_URL"
             printf "STRIPE_SECRET_KEY='%s'\n" "$STRIPE_SECRET_KEY"
+            printf "STRIPE_PUBLISHABLE_KEY='%s'\n" "$STRIPE_PUBLISHABLE_KEY"
             printf "STRIPE_WEBHOOK_SECRET='%s'\n" "$STRIPE_WEBHOOK_SECRET"
             printf "SMTP_HOST='%s'\n" "$SMTP_HOST"
             printf "SMTP_PORT='%s'\n" "$SMTP_PORT"
@@ -247,6 +253,9 @@ jobs:
           } > /tmp/.env.deploy
           scp /tmp/.env.deploy $USER@$HOST:/opt/insegnami/.env
           rm -f /tmp/.env.deploy
+          # Il file contiene chiavi Stripe, NEXTAUTH_SECRET e password DB:
+          # senza questo era leggibile da chiunque sulla macchina (rw-rw-r--).
+          ssh $USER@$HOST "chmod 600 /opt/insegnami/.env"
 
           # Clone/update repository on server
           ssh $USER@$HOST "

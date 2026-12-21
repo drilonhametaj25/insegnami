@@ -91,6 +91,7 @@ export async function POST(request: NextRequest) {
           </p>
         </div>
       `,
+      meta: { sourceType: 'auth' },
     });
 
     if (!emailResult.success) {

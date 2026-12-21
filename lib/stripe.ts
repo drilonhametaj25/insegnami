@@ -36,6 +36,9 @@ export const stripe = {
   get refunds() {
     return getStripeClient().refunds;
   },
+  get charges() {
+    return getStripeClient().charges;
+  },
   get customers() {
     return getStripeClient().customers;
   },

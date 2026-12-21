@@ -62,7 +62,12 @@ export const PLAN_CATALOG: PlanDefinition[] = [
     maxClasses: 50,
     features: {
       paymentReminders: true,
-      einvoicing: true,
+      // einvoicing disattivata: il provider SDI reale non è implementato
+      // (lib/billing/sdi/factory.ts lancia per acube/aruba/fatture-in-cloud;
+      // il default file-system scrive l'XML su disco e dichiara "accepted"
+      // senza mai trasmettere all'Agenzia delle Entrate). Non va venduta
+      // finché non esiste un adapter vero — vedi lib/billing/sdi/factory.ts.
+      einvoicing: false,
       payroll: true,
       accounting: true,
       hoursPackages: true,
@@ -85,7 +90,8 @@ export const PLAN_CATALOG: PlanDefinition[] = [
     maxClasses: null,
     features: {
       paymentReminders: true,
-      einvoicing: true,
+      // Stesso motivo del piano Professional: nessun provider SDI reale.
+      einvoicing: false,
       payroll: true,
       accounting: true,
       hoursPackages: true,

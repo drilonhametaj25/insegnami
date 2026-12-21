@@ -9,29 +9,37 @@ services:
     container_name: insegnami-app
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      # Solo loopback: nginx sull'host fa da reverse proxy su 80/443.
+      # Prima era "3000:3000" ed era raggiungibile in HTTP puro da internet
+      # (bypassando TLS) su http://<ip-server>:3000 — verificato live.
+      - "127.0.0.1:3000:3000"
     environment:
       - NODE_ENV=production
       # Use Docker network hostname for database (postgres service name)
       - DATABASE_URL=postgresql://${POSTGRES_USER:-insegnami}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-insegnami}?schema=public
       - NEXTAUTH_URL=${NEXTAUTH_URL}
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+      - APP_URL=${APP_URL}
       - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_PUBLISHABLE_KEY=${STRIPE_PUBLISHABLE_KEY}
       - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
       - REDIS_URL=redis://redis:6379
       # SMTP configuration
       - SMTP_HOST=${SMTP_HOST}
-      - SMTP_PORT=${SMTP_PORT:-465}
+      - SMTP_PORT=${SMTP_PORT:-587}
       - SMTP_USER=${SMTP_USER}
       - SMTP_PASSWORD=${SMTP_PASSWORD}
-      - SMTP_FROM=${SMTP_FROM:-info@drilonhametaj.it}
-      - EMAIL_FROM=${EMAIL_FROM:-info@drilonhametaj.it}
+      - EMAIL_FROM=${EMAIL_FROM:-InsegnaMi.pro <info@insegnami.pro>}
       - MODE=${MODE:-saas}
     # Security hardening
     read_only: true
     tmpfs:
       - /tmp
       - /app/.next/cache
+    volumes:
+      # Scrivibile nonostante read_only: qui finiscono i materiali caricati
+      # da classi/lezioni. Senza questo volume ogni upload va in 500 (EROFS).
+      - uploads_data:/app/public/uploads
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -44,7 +52,10 @@ services:
     networks:
       - insegnami_network
     healthcheck:
-      test: ["CMD", "node", "-e", "const http = require('http'); const req = http.get('http://localhost:3000/api/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1); }); req.on('error', () => process.exit(1));"]
+      # 127.0.0.1 esplicito: con "localhost" Node a volte risolve ::1 (IPv6)
+      # mentre Next ascolta solo su IPv4 -> ECONNREFUSED e container sempre
+      # "unhealthy" pur funzionando (219.232 fallimenti consecutivi osservati).
+      test: ["CMD", "node", "-e", "const http = require('http'); const req = http.get('http://127.0.0.1:3000/api/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1); }); req.on('error', () => process.exit(1));"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -66,16 +77,16 @@ services:
       - DATABASE_URL=postgresql://${POSTGRES_USER:-insegnami}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-insegnami}?schema=public
       - NEXTAUTH_URL=${NEXTAUTH_URL}
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+      - APP_URL=${APP_URL}
       - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
       - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
       - REDIS_URL=redis://redis:6379
       # SMTP configuration
       - SMTP_HOST=${SMTP_HOST}
-      - SMTP_PORT=${SMTP_PORT:-465}
+      - SMTP_PORT=${SMTP_PORT:-587}
       - SMTP_USER=${SMTP_USER}
       - SMTP_PASSWORD=${SMTP_PASSWORD}
-      - SMTP_FROM=${SMTP_FROM:-info@drilonhametaj.it}
-      - EMAIL_FROM=${EMAIL_FROM:-info@drilonhametaj.it}
+      - EMAIL_FROM=${EMAIL_FROM:-InsegnaMi.pro <info@insegnami.pro>}
       - MODE=${MODE:-saas}
     # Security hardening (come app). read_only + tmpfs: tsx/esbuild possono
     # scrivere cache temporanee, che finiscono sulle tmpfs qui sotto.
@@ -143,6 +154,8 @@ volumes:
   postgres_data:
     driver: local
   redis_data:
+    driver: local
+  uploads_data:
     driver: local
 
 networks:

@@ -52,7 +52,9 @@ describe('risoluzione feature per piano', () => {
     ['starter', 'einvoicing', false],
     ['starter', 'payroll', false],
     ['starter', 'analytics', false],
-    ['professional', 'einvoicing', true],
+    // einvoicing sospesa su tutti i piani: nessun provider SDI reale
+    // (lib/billing/sdi/factory.ts). Vedi lib/billing/plans-catalog.ts.
+    ['professional', 'einvoicing', false],
     ['professional', 'payroll', true],
     ['professional', 'analytics', true],
     ['professional', 'scheduleGenerator', true],
@@ -113,7 +115,9 @@ describe('trial completo (fallback Professional durante la prova)', () => {
     );
     expect(await hasFeature('t1', 'payroll')).toBe(true);
     mockRedisStore.clear();
-    expect(await hasFeature('t1', 'einvoicing')).toBe(true);
+    // einvoicing è sospesa su tutti i piani (nessun provider SDI reale
+    // implementato): vedi lib/billing/plans-catalog.ts.
+    expect(await hasFeature('t1', 'einvoicing')).toBe(false);
     mockRedisStore.clear();
     // le feature Enterprise NON sono incluse nel trial
     expect(await hasFeature('t1', 'whiteLabel')).toBe(false);
@@ -206,7 +210,11 @@ describe('coerenza catalogo ↔ chiavi di gating', () => {
 
   it('FEATURE_MIN_PLAN è coerente col catalogo', () => {
     const bySlug = Object.fromEntries(PLAN_CATALOG.map((p) => [p.slug, p.features]));
-    for (const key of ALL_FEATURE_KEYS) {
+    // einvoicing: sospesa su tutti i piani (nessun provider SDI reale),
+    // quindi FEATURE_MIN_PLAN.einvoicing='professional' è roadmap, non
+    // stato attuale del catalogo — esclusa dal controllo di coerenza.
+    // Vedi lib/billing/plans-catalog.ts.
+    for (const key of ALL_FEATURE_KEYS.filter((k) => k !== 'einvoicing')) {
       const minPlan = FEATURE_MIN_PLAN[key];
       expect(bySlug[minPlan]?.[key]).toBe(true);
       if (minPlan === 'professional') expect(bySlug.starter[key]).toBeUndefined();

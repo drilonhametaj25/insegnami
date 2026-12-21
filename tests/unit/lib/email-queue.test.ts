@@ -11,6 +11,7 @@ export {};
 const mockQueueAdd = jest.fn().mockResolvedValue({ id: 'job-1' });
 const mockQueueClose = jest.fn().mockResolvedValue(undefined);
 const mockSendMail = jest.fn().mockResolvedValue({ messageId: 'msg-1' });
+const mockTransporterVerify = jest.fn().mockResolvedValue(true);
 const mockTransporterClose = jest.fn();
 const mockEmailLogCreate = jest.fn().mockResolvedValue({ id: 'log-1' });
 const mockEmailLogUpdate = jest.fn().mockResolvedValue({ id: 'log-1' });
@@ -52,6 +53,7 @@ jest.mock('@/lib/logger', () => ({
 jest.mock('nodemailer', () => ({
   createTransport: jest.fn(() => ({
     sendMail: mockSendMail,
+    verify: mockTransporterVerify,
     close: mockTransporterClose,
   })),
 }));

@@ -120,13 +120,14 @@ const createWorkerTransporter = () => {
     maxMessages: 100,
     host: process.env.SMTP_HOST || 'localhost',
     port,
-    secure: port === 465,
+    secure: port === 465, // SSL diretto solo sulla 465
+    requireTLS: port !== 465, // sulla 587 pretende STARTTLS, niente invii in chiaro
     auth: process.env.SMTP_USER && process.env.SMTP_PASSWORD ? {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASSWORD,
     } : undefined,
     tls: {
-      rejectUnauthorized: false,
+      rejectUnauthorized: true,
     },
   });
 };
@@ -184,6 +185,13 @@ export function createEmailWorker(): Worker {
   // Creato una volta per processo; chiuso in shutdownEmailQueue()
   if (!_workerTransporter) {
     _workerTransporter = createWorkerTransporter();
+    // Verifica SMTP all'avvio: per mesi 298 email sono fallite in silenzio
+    // perché nessuno controllava l'autenticazione finché non falliva un job.
+    // Un errore qui in log, all'avvio del container, è il primo posto dove
+    // un `docker compose logs worker` lo farebbe notare.
+    void _workerTransporter.verify()
+      .then(() => logger.info('Worker email: SMTP verificato e pronto all\'avvio'))
+      .catch((error) => logger.error('Worker email: verifica SMTP fallita all\'avvio — i job email falliranno', error));
   }
 
   _emailWorker = new Worker(
@@ -194,8 +202,12 @@ export function createEmailWorker(): Worker {
       logger.info(`Processing email job ${job.id}: ${subject}`, { to, jobType: job.name });
 
       try {
+        // Unificato su EMAIL_FROM: era SMTP_FROM, ma la CI di deploy non la
+        // scrive mai sul server, quindi ricadeva sempre sul default Compose
+        // (info@drilonhametaj.it) — un mittente che Aruba non autenticava e
+        // che comunque non corrispondeva al dominio del prodotto.
         const result = await _workerTransporter!.sendMail({
-          from: process.env.SMTP_FROM || 'noreply@insegnami.pro',
+          from: process.env.EMAIL_FROM || process.env.SMTP_FROM || 'noreply@insegnami.pro',
           to,
           subject,
           html,
