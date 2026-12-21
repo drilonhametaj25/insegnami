@@ -13,10 +13,9 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { email } = body;
 
     // Validate email
-    if (!email) {
+    if (!body.email) {
       return NextResponse.json(
         { error: 'Email richiesta' },
         { status: 400 }
@@ -24,12 +23,17 @@ export async function POST(request: NextRequest) {
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (!emailRegex.test(body.email)) {
       return NextResponse.json(
         { error: 'Formato email non valido' },
         { status: 400 }
       );
     }
+
+    // Normalizzata come al login (lib/auth.ts): senza, chi digita l'email
+    // con un case diverso da come fu salvata in registrazione non trova mai
+    // l'utente — stesso bug di fondo del login case-sensitive.
+    const email = body.email.toLowerCase().trim();
 
     // Find user by email
     const user = await prisma.user.findUnique({

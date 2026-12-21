@@ -6,11 +6,14 @@ import { escapeHtml } from '@/lib/api-middleware';
 
 export async function POST(request: NextRequest) {
   try {
-    const { email } = await request.json();
+    const body = await request.json();
 
-    if (!email) {
+    if (!body.email) {
       return NextResponse.json({ error: 'Email richiesta' }, { status: 400 });
     }
+
+    // Normalizzata come al login (lib/auth.ts): stesso bug case-sensitivity.
+    const email: string = body.email.toLowerCase().trim();
 
     const user = await prisma.user.findUnique({
       where: { email },

@@ -4,7 +4,9 @@ import { prisma } from '@/lib/db';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { token, email } = body;
+    const { token } = body;
+    // Normalizzata come al login (lib/auth.ts): stesso bug case-sensitivity.
+    const email: string | undefined = typeof body.email === 'string' ? body.email.toLowerCase().trim() : body.email;
 
     // Validate input
     if (!token || !email) {

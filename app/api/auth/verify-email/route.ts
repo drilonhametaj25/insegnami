@@ -10,7 +10,12 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const token = searchParams.get('token');
-    const email = searchParams.get('email');
+    // Normalizzata come al login (lib/auth.ts): stesso bug case-sensitivity.
+    // I link generati da register/resend-verification sono ormai sempre in
+    // minuscolo, ma normalizziamo comunque qui per i link più vecchi già
+    // inviati prima di questo fix.
+    const emailParam = searchParams.get('email');
+    const email = emailParam ? decodeURIComponent(emailParam).toLowerCase().trim() : emailParam;
     const planId = searchParams.get('plan'); // Plan selected during registration
     // Intervallo di fatturazione scelto al pricing (propagato dal register)
     const interval = searchParams.get('interval') === 'yearly' ? 'yearly' : 'monthly';
@@ -25,7 +30,7 @@ export async function GET(request: NextRequest) {
     // Find user by email and token
     const user = await prisma.user.findFirst({
       where: {
-        email: decodeURIComponent(email),
+        email: email,
         verificationToken: token,
       },
     });
@@ -37,7 +42,7 @@ export async function GET(request: NextRequest) {
     // Check if verification token is still valid (24 hours)
     const verificationTokenRecord = await prisma.verificationToken.findFirst({
       where: {
-        identifier: decodeURIComponent(email),
+        identifier: email,
         token,
         expires: {
           gt: new Date(),
@@ -87,7 +92,7 @@ export async function GET(request: NextRequest) {
     await prisma.verificationToken.delete({
       where: {
         identifier_token: {
-          identifier: decodeURIComponent(email),
+          identifier: email,
           token,
         },
       },

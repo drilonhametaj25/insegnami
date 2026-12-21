@@ -50,7 +50,15 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { firstName, lastName, email, password, schoolName, role, planId, interval, locale } = body;
+    const { firstName, lastName, password, schoolName, role, planId, interval, locale } = body;
+    // BUGFIX: il login (lib/auth.ts) normalizza sempre l'email in minuscolo
+    // prima della ricerca, ma la registrazione non lo faceva mai. Chi
+    // digitava l'email con maiuscole (es. "Mario@gmail.com") veniva salvato
+    // così — e a login, cercando "mario@gmail.com", Postgres (case-sensitive)
+    // non trovava la riga: password corretta, account attivo, ma
+    // "credenziali non valide" per sempre. Normalizzare qui, una volta sola,
+    // rende impossibile la ricorrenza per i nuovi utenti.
+    const email = typeof body.email === 'string' ? body.email.toLowerCase().trim() : body.email;
 
     // Sanitizzazione dei parametri opzionali propagati nel link di verifica:
     // valori inattesi vengono semplicemente ignorati (fallback monthly/it)

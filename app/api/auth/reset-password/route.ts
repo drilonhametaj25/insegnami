@@ -12,7 +12,9 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { token, email, password } = body;
+    const { token, password } = body;
+    // Normalizzata come al login (lib/auth.ts): stesso bug case-sensitivity.
+    const email: string | undefined = typeof body.email === 'string' ? body.email.toLowerCase().trim() : body.email;
 
     // Validate input
     if (!token || !email || !password) {
@@ -58,6 +60,15 @@ export async function POST(request: NextRequest) {
     // Hash new password
     const hashedPassword = await hashPassword(password);
 
+    // BUGFIX: questa route impostava emailVerified ma mai status='ACTIVE'.
+    // Chi non aveva ancora mai cliccato il link di conferma (status INACTIVE,
+    // es. l'email di verifica era andata persa nel periodo con l'SMTP rotto)
+    // restava quindi bloccato per sempre: password nuova corretta, ma login
+    // sempre "credenziali non valide" perché lo stato non diventava mai ACTIVE.
+    // Solo INACTIVE viene promossa: un utente SUSPENDED da un admin non deve
+    // riattivarsi da solo reimpostando la password.
+    const wasInactive = user.status === 'INACTIVE';
+
     // Update user password and clear reset token
     await prisma.user.update({
       where: { id: user.id },
@@ -66,12 +77,29 @@ export async function POST(request: NextRequest) {
         resetToken: null,
         resetTokenExpiry: null,
         emailVerified: new Date(), // Ensure email is verified when password is reset
+        ...(wasInactive ? { status: 'ACTIVE' } : {}),
+        verificationToken: wasInactive ? null : undefined,
         updatedAt: new Date(),
       },
     });
 
+    // Stesso effetto collaterale di verify-email: attiva il tenant appena
+    // sbloccato (senza, l'utente potrebbe fare login ma restare bloccato
+    // dai controlli commerciali su tenant.isActive).
+    if (wasInactive) {
+      const userTenant = await prisma.userTenant.findFirst({
+        where: { userId: user.id, role: { in: ['ADMIN', 'DIRECTOR', 'SECRETARY'] } },
+      });
+      if (userTenant) {
+        await prisma.tenant.update({
+          where: { id: userTenant.tenantId },
+          data: { isActive: true },
+        });
+      }
+    }
+
     // Log security event
-    console.log(`Password reset successful for user: ${user.email} (ID: ${user.id})`);
+    console.log(`Password reset successful for user: ${user.email} (ID: ${user.id})${wasInactive ? ' [attivato da INACTIVE]' : ''}`);
 
     return NextResponse.json({
       message: 'Password reimpostata con successo',

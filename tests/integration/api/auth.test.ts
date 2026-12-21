@@ -121,6 +121,32 @@ describe('/api/auth/register', () => {
     expect(sendEmail).toHaveBeenCalled()
   })
 
+  // BUGFIX: lib/auth.ts normalizza sempre l'email in minuscolo prima del
+  // login, ma la registrazione non lo faceva — chi digitava l'email con
+  // maiuscole restava bloccato per sempre fuori ("credenziali non valide")
+  // pur con password corretta, perché Postgres confronta case-sensitive.
+  it('normalizza l\'email in minuscolo prima di salvarla, a prescindere dal case digitato', async () => {
+    const req = createRequest({
+      firstName: 'Mario',
+      lastName: 'Rossi',
+      email: 'Mario.Rossi@Scuola.IT',
+      password: 'Password1',
+      schoolName: 'Scuola Test',
+      role: 'admin',
+    })
+
+    await POST(req)
+
+    expect(prisma.user.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { email: 'mario.rossi@scuola.it' } })
+    )
+    expect(prisma.user.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ email: 'mario.rossi@scuola.it' }),
+      })
+    )
+  })
+
   it('rejects duplicate email', async () => {
     prisma.user.findUnique.mockResolvedValue({ id: 'existing-user' })
 
