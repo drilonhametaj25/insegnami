@@ -32,9 +32,19 @@ const nextConfig = {
       allowedOrigins: ["localhost:3000", "127.0.0.1:3000", "insegnami.pro", "www.insegnami.pro"],
     },
   },
-  env: {
-    MODE: process.env.MODE || 'self-hosted',
-  },
+  // BUGFIX: questa chiave forzava Next.js a CONGELARE process.env.MODE come
+  // costante AL MOMENTO DELLA BUILD (webpack DefinePlugin), invece di
+  // lasciarlo leggere a runtime come fa già lib/config.ts. Siccome nessuna
+  // pipeline di build passa MODE come build-arg Docker (viene impostata solo
+  // a runtime nel container, vedi docker-compose.prod.yml), ogni singola
+  // build produceva lib/config.ts con MODE sempre uguale a 'self-hosted' —
+  // isSaaSMode permanentemente false in produzione, a prescindere da
+  // MODE=saas nell'ambiente del container. Effetto: /api/auth/register
+  // rispondeva sempre 403 "Registrazione non disponibile in modalità
+  // self-hosted", e le pagine di login/registrazione nascondevano il CTA
+  // SaaS. MODE non serve al bundle browser (nessun componente client lo
+  // legge), quindi va semplicemente rimosso da qui: resta una variabile
+  // runtime normale, come DATABASE_URL o NEXTAUTH_URL.
   images: {
     remotePatterns: [
       {
